@@ -26,7 +26,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Stable
@@ -159,10 +158,15 @@ private fun TourOverlay(steps: List<TourStep>, targets: TourTargets, onDone: () 
                 origin = it.positionInWindow()
                 overlayWidth = it.size.width.toFloat()
             }
-            // Alttaki sayfa hiçbir dokunuş almaz; kartın düğmeleri kendi dokunuşlarını önce alır.
+            // Alttaki sayfa hiçbir dokunuş almaz: katman üstte olduğu için dokunuş ona ulaşmaz.
+            // Kartın düğmesine inen dokunuşa hiç karışılmaz. Gerçek parmak basarken birkaç piksel
+            // kayar; o hareketler burada tüketilirse düğme bunu kaydırma sanıp tıklamayı iptal eder
+            // ve "İleri" ancak kıpırtısız bir dokunuşta çalışırdı.
             .pointerInput(Unit) {
                 awaitEachGesture {
-                    awaitFirstDown(requireUnconsumed = false).consume()
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    if (down.isConsumed) return@awaitEachGesture
+                    down.consume()
                     do {
                         val event = awaitPointerEvent()
                         event.changes.forEach { it.consume() }
@@ -210,7 +214,6 @@ private fun TourOverlay(steps: List<TourStep>, targets: TourTargets, onDone: () 
                 count = steps.size,
                 isLast = isLast,
                 onNext = { if (isLast) onDone() else index++ },
-                onSkip = onDone,
             )
         }
     }
@@ -248,7 +251,6 @@ private fun TourBubble(
     count: Int,
     isLast: Boolean,
     onNext: () -> Unit,
-    onSkip: () -> Unit,
 ) {
     Card(
         modifier = Modifier
@@ -291,9 +293,7 @@ private fun TourBubble(
                     )
                 }
                 Spacer(modifier = Modifier.weight(1f))
-                if (!isLast) {
-                    TextButton(onClick = onSkip) { Text(stringResource(R.string.tour_skip)) }
-                }
+                // "Geç" yoktur: ipuçları kısa, kullanıcı İleri ile sonuna gider. Geri tuşu yine bitirir.
                 Button(onClick = onNext) {
                     Text(stringResource(if (isLast) R.string.tour_done else R.string.tour_next))
                 }

@@ -13,3 +13,6 @@
 .externalNativeBuild
 .cxx
 local.properties
+
+# İmzalı yayın paketleri ve R8 eşlemesi repoya girmez
+/app/release/

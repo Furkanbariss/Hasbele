@@ -64,19 +64,36 @@ class TourOverlayTest {
         composeRule.onNodeWithText(text(R.string.tour_next)).performClick()
 
         composeRule.onNodeWithText(text(R.string.tour_counter_dim_title)).assertExists()
-        composeRule.onNodeWithText(text(R.string.tour_skip)).assertDoesNotExist()
         composeRule.onNodeWithText(text(R.string.tour_done)).performClick()
 
         assertEquals(1, done)
     }
 
+    /**
+     * Gerçek parmak basarken birkaç piksel kayar. Katman bu hareketleri tükettiği için "İleri"
+     * tıklaması iptal oluyordu; kullanıcılar on kez basmak zorunda kalıyordu.
+     */
     @Test
-    fun skipFinishesAtOnce() {
+    fun aFingerThatWobblesALittleStillPressesNext() {
         show()
 
-        composeRule.onNodeWithText(text(R.string.tour_skip)).performClick()
+        composeRule.onNodeWithText(text(R.string.tour_next)).performTouchInput {
+            down(center)
+            moveBy(Offset(3f, 2f))
+            moveBy(Offset(-2f, 3f))
+            up()
+        }
 
-        assertEquals(1, done)
+        composeRule.onNodeWithText(text(R.string.tour_counter_dim_title)).assertExists()
+    }
+
+    @Test
+    fun thereIsNoSkipButton() {
+        show()
+
+        composeRule.onNodeWithText(text(R.string.tour_next)).assertExists()
+        composeRule.onNodeWithText("Geç").assertDoesNotExist()
+        composeRule.onNodeWithText("Skip").assertDoesNotExist()
     }
 
     @Test
