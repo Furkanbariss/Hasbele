@@ -1,5 +1,7 @@
 package com.virata.hasbele.core.domain.model
 
+import com.virata.hasbele.core.domain.reminder.ReminderTime
+
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
 /**
@@ -24,6 +26,12 @@ data class AppSettings(
     val welcomeSeen: Boolean = false,
     /** Kullanım ipucu gösterilmiş sayfalar; her sayfanın ipucu bir kez çıkar. */
     val toursSeen: Set<Tour> = emptySet(),
+    /** Günlük ayet ve hadis hatırlatma bildirimi açık mı. */
+    val reminderEnabled: Boolean = false,
+    /** Günlük hatırlatmanın gün içi dakikası (varsayılan 20:00). */
+    val reminderMinuteOfDay: Int = ReminderTime.DEFAULT_MINUTE_OF_DAY,
+    /** İlk açılıştaki günlük hatırlatma sorusu cevaplandı mı. */
+    val reminderAsked: Boolean = false,
 ) {
     /** Reklam yalnız açık rızayla gösterilir; reddeden ya da cevap vermeyen reklam görmez. */
     val adsAllowed: Boolean get() = adsConsent == AdsConsent.GRANTED

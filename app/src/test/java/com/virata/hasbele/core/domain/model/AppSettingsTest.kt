@@ -39,4 +39,12 @@ class AppSettingsTest {
         assertEquals(AdsConsent.DENIED, denied.adsConsent)
         assertNull(denied.adsConsentAt)
     }
+
+    @Test
+    fun reminderDefaultsAreOffAtEightPmAndUnasked() {
+        val defaults = AppSettings()
+        assertFalse(defaults.reminderEnabled)
+        assertEquals(20 * 60, defaults.reminderMinuteOfDay)
+        assertFalse(defaults.reminderAsked)
+    }
 }

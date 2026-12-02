@@ -13,6 +13,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.virata.hasbele.TesbihApp
 import com.virata.hasbele.core.ads.AdsController
 import com.virata.hasbele.core.data.repository.SettingsRepository
+import com.virata.hasbele.core.reminder.ReminderScheduler
 import com.virata.hasbele.core.review.ReviewController
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -42,17 +43,19 @@ class AboutViewModel(private val reviewController: ReviewController) : ViewModel
     }
 }
 
-/** İlk açılışın adımları: bilgilendirme, (rıza verildiyse) Google onayı, Tesbih ekranına geçiş. */
-enum class WelcomeStep { INTRO, PREPARING_ADS, DONE }
+/** İlk açılışın adımları: bilgilendirme, (rıza verildiyse) Google onayı, günlük hatırlatma sorusu, geçiş. */
+enum class WelcomeStep { INTRO, PREPARING_ADS, ASK_REMINDER, DONE }
 
 /**
  * İlk açılış bilgilendirmesi; okunduğu kaydedilir ve bir daha kendiliğinden çıkmaz. "Anladım, başla"
  * reklam için KVKK açık rızasını bir kez sorar. Rıza verilirse Google'ın onay adımı (AB'de form) da
  * burada, kullanıcı ibadet ekranlarına geçmeden önce yapılır; reddedilirse reklam kodu hiç çalışmaz.
+ * Ardından günlük ayet ve hadis hatırlatması bir kez sorulur.
  */
 class WelcomeViewModel(
     private val settingsRepository: SettingsRepository,
     private val adsController: AdsController,
+    private val reminderScheduler: ReminderScheduler,
     private val now: () -> Long = System::currentTimeMillis,
 ) : ViewModel() {
 
@@ -66,18 +69,34 @@ class WelcomeViewModel(
             settingsRepository.update { it.withAdsConsentGiven(at) }
             _step.value = WelcomeStep.PREPARING_ADS
         } else {
-            settingsRepository.update { it.withAdsConsentDenied().copy(welcomeSeen = true) }
-            _step.value = WelcomeStep.DONE
+            settingsRepository.update { it.withAdsConsentDenied() }
+            _step.value = WelcomeStep.ASK_REMINDER
         }
     }
 
-    /** AB onay formu gerekiyorsa burada çıkar; bitince Tesbih ekranına geçilir. */
+    /** AB onay formu gerekiyorsa burada çıkar; bitince günlük hatırlatma sorusuna geçilir. */
     fun prepareAds(activity: Activity) =
         adsController.prepare(activity, allowConsentForm = true, onFinished = ::onAdsPrepared)
 
     fun onAdsPrepared() {
-        if (_step.value == WelcomeStep.DONE) return
-        settingsRepository.update { it.copy(welcomeSeen = true) }
+        if (_step.value != WelcomeStep.PREPARING_ADS) return
+        _step.value = WelcomeStep.ASK_REMINDER
+    }
+
+    /** Günlük hatırlatma sorusu bir kez sorulur; izin verildiyse kurulur, verilmediyse kapalı kalır. */
+    fun onReminderAnswered(enabled: Boolean) {
+        if (_step.value != WelcomeStep.ASK_REMINDER) return
+        val minuteOfDay = settingsRepository.settings.value.reminderMinuteOfDay
+        settingsRepository.update {
+            it.copy(
+                reminderEnabled = enabled,
+                reminderAsked = true,
+                welcomeSeen = true,
+            )
+        }
+        if (enabled) {
+            reminderScheduler.schedule(minuteOfDay)
+        }
         _step.value = WelcomeStep.DONE
     }
 
@@ -85,7 +104,11 @@ class WelcomeViewModel(
         val Factory: ViewModelProvider.Factory = viewModelFactory {
             initializer {
                 val container = (this[APPLICATION_KEY] as TesbihApp).container
-                WelcomeViewModel(container.settingsRepository, container.adsController)
+                WelcomeViewModel(
+                    settingsRepository = container.settingsRepository,
+                    adsController = container.adsController,
+                    reminderScheduler = container.reminderScheduler,
+                )
             }
         }
     }

@@ -21,6 +21,9 @@ import com.virata.hasbele.core.feedback.SoundController
 import com.virata.hasbele.core.feedback.SoundPoolController
 import com.virata.hasbele.core.feedback.VibratorHapticsController
 import com.virata.hasbele.core.input.VolumeKeyDispatcher
+import com.virata.hasbele.core.reminder.AlarmReminderScheduler
+import com.virata.hasbele.core.reminder.ReminderNotifier
+import com.virata.hasbele.core.reminder.ReminderScheduler
 import com.virata.hasbele.core.review.PlayReviewController
 import com.virata.hasbele.core.review.ReviewController
 import com.google.android.gms.ads.MobileAds
@@ -59,9 +62,23 @@ class AppContainer(context: Context) {
     val reviewController: ReviewController = PlayReviewController(context)
     val reviewStore: ReviewStore = DataStoreReviewStore(context)
     val muezzinRepository = MuezzinRepository(DataStoreMuezzinSessionStore(context), applicationScope)
+    val reminderScheduler: ReminderScheduler = AlarmReminderScheduler(context)
+    val reminderNotifier: ReminderNotifier = ReminderNotifier(context)
 
     fun flushPendingWrites() {
         applicationScope.launch { sessionRepository.flush() }
         applicationScope.launch { historyRepository.flush() }
+    }
+
+    /** Uygulama açılışında günlük hatırlatma açıksa kurulumunu tazeler. */
+    fun refreshReminderSchedule() {
+        reminderNotifier.ensureChannel()
+        applicationScope.launch {
+            settingsRepository.awaitLoaded()
+            val settings = settingsRepository.settings.value
+            if (settings.reminderEnabled) {
+                reminderScheduler.schedule(settings.reminderMinuteOfDay)
+            }
+        }
     }
 }

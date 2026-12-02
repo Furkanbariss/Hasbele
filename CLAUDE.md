@@ -73,17 +73,20 @@ app/src/main/java/com/virata/hasbele/
 │   │   ├── model/            // Zikir, TesbihatStep, CounterState
 │   │   ├── engine/           // CounterEngine, CounterEvent, CounterEffect
 │   │   ├── muezzin/          // PrayerFlow, MuezzinStep, Recitation, MuezzinEngine
+│   │   ├── reminder/         // DailyVerse, VerseKind, ReminderTime, VersePicker
 │   │   └── review/           // ReviewPolicy: değerlendirme ne zaman sorulur
 │   ├── content/              // tüm dini metinler burada
 │   │   ├── PresetContent.kt  // hazır zikirler ve tesbihat
 │   │   ├── MuezzinContent.kt // müezzinin okuduğu metinler (ezan, kamet, dualar)
-│   │   └── MuezzinFlows.kt   // 8 vaktin adım adım akışı
+│   │   ├── MuezzinFlows.kt   // 8 vaktin adım adım akışı
+│   │   └── DailyVerses.kt    // günlük bildirimlerdeki ayet ve hadisler
 │   ├── data/
 │   │   ├── db/               // AppDatabase, entity'ler, DAO'lar
 │   │   ├── prefs/            // SettingsStore, SessionStore, ReviewStore (DataStore)
 │   │   └── repository/       // ZikirRepository, HistoryRepository, SettingsRepository, SessionRepository
 │   ├── feedback/             // HapticsController, SoundController
 │   ├── input/                // VolumeKeyDispatcher
+│   ├── reminder/             // ReminderScheduler, AlarmReminderScheduler, ReminderNotifier, Receiver'lar
 │   ├── ads/                  // AdsController (arayüz), AdMobAdsController, ConsentManager
 │   ├── review/               // ReviewController (arayüz), PlayReviewController
 │   └── ui/                   // theme/, components/ (NativeAdSlot, AdsConsentDialog vb.)
@@ -184,7 +187,7 @@ Hazır zikirler ilk açılışta `PresetContent`'ten yüklenir. DataStore'daki `
 
 **DataStore**
 
-- `SettingsStore`: soundEnabled, hapticsEnabled, volumeKeysEnabled, keepScreenOn, theme (sistem/açık/koyu), beadStyleId, adsConsent (UNKNOWN / GRANTED / DENIED), adsConsentAt (rızanın anı), toursSeen (kullanım ipucu gösterilen sayfalar), welcomeSeen (ilk açılış bilgilendirmesi okundu; ayar değildir ama açılışta hazır olsun diye burada)
+- `SettingsStore`: soundEnabled, hapticsEnabled, volumeKeysEnabled, keepScreenOn, theme (sistem/açık/koyu), beadStyleId, adsConsent (UNKNOWN / GRANTED / DENIED), adsConsentAt (rızanın anı), toursSeen (kullanım ipucu gösterilen sayfalar), welcomeSeen (ilk açılış bilgilendirmesi okundu; ayar değildir ama açılışta hazır olsun diye burada), reminderEnabled (günlük ayet ve hadis bildirimi açık mı, varsayılan false), reminderMinuteOfDay (bildirim saati gün içi dakika, varsayılan 20:00 = 1200), reminderAsked (ilk açılıştaki hatırlatma sorusu soruldu mu)
 - `SessionStore`: aktif adım listesi (zikir id + hedef), stepIndex, count, completed, updatedAt
 
 **Sayımı kaybetmeme kuralı**
@@ -204,13 +207,13 @@ Tüm yazımlar `Dispatchers.IO`'da yapılır; dokunuşun ekrana ve titreşime ya
 
 | Ekran | İçerik | Reklam |
 | --- | --- | --- |
-| İlk açılış bilgilendirmesi | Tek ekran: tesbih, müezzinlik, "Diyanet'in resmî uygulaması değildir" notu, gizlilik ve reklam; "Anladım, başla", ardından bir kez KVKK reklam rızası | Yok |
+| İlk açılış bilgilendirmesi | Tek ekran: tesbih, müezzinlik, "Diyanet'in resmî uygulaması değildir" notu, gizlilik ve reklam; "Anladım, başla", ardından bir kez KVKK reklam rızası ve bir kez günlük ayet ve hadis hatırlatma sorusu | Yok |
 | Tesbih (başlangıç) | Boncuklar, büyük sayı, adımın Arapçası ve okunuşu, adım göstergesi (1/3), geri al, sıfırla, karartma düğmesi | Yok |
 | Zikirler | En üstte "Namaz sonrası tesbihat", altında hazır ve kendi zikirlerin; ekle, düzenle, sil (hazırlar hariç) | Native kart (rızayla) |
 | Müezzinlik (üst bardaki minare ikonu) | Vakit listesi, teşrik ve bayram sabahı seçenekleri; seçilen vaktin adım adım akışı (yönlendirme, Arapça, okunuş, meal, kaynak; İleri/Geri). Yarıda kalan akış açılışta kalınan adımdan sürer. Tesbihat adımındaki "Tesbihatı say" Tesbih ekranını tesbihatla sıfırdan açar (`requestSteps(..., restart = true)`); devir sürdükçe Tesbih ekranının altında "Müezzin akışına dön" görünür, tesbihat bittiyse akış sonraki adımdan sürer | Yalnız vakit listesinde native kart (rızayla); adım akışında yok |
 | Geçmiş | Bugünün özeti, son 30 gün, gün başına zikir toplamları; koşullar uyunca Google Play değerlendirme penceresi | Native kart (rızayla) |
-| Ayarlar | Yalnız ayarlar: ses, titreşim, ses tuşları, ekranı açık tut, tema, tesbih görünümü, reklam tercihi (rıza diyaloğunu açar), gizlilik seçenekleri | Native kart (rızayla) |
-| Hakkında (menüden) | Uygulamanın amacı, müezzinlik rehberi, dini içerik ve kaynaklar (Diyanet notu), gizlilik ve gizlilik politikası, uygulamayı değerlendir, iletişim, açık kaynak lisansları, sürüm | Yok |
+| Ayarlar | Yalnız ayarlar: ses, titreşim, ses tuşları, ekranı açık tut, tema, tesbih görünümü, günlük ayet ve hadis hatırlatması (açma/kapama ve saat seçici), yardım, reklam tercihi (rıza diyaloğunu açar), gizlilik seçenekleri | Native kart (rızayla) |
+| Hakkında (menüden) | Uygulamanın amacı, müezzinlik rehberi, dini içerik ve kaynaklar (Diyanet notu + günlük ayet ve hadislerin kaynak listesi), gizlilik ve gizlilik politikası, uygulamayı değerlendir, iletişim, açık kaynak lisansları, sürüm | Yok |
 
 **Tesbih boncukları (`TesbihBeads`)**
 
@@ -257,6 +260,8 @@ Tüm yazımlar `Dispatchers.IO`'da yapılır; dokunuşun ekrana ve titreşime ya
 - Hakkında'daki "Uygulamayı değerlendir" satırı pencere yerine Google Play sayfasını açar; her zaman çalışır.
 
 **Kullanım ipuçları** (`core/ui/components/TourOverlay.kt`, `TourHost`): Her sayfanın ipucu o sayfaya ilk girişte bir kez çıkar; hepsi baştan anlatılmaz (Tesbih 4 adım, Zikirler 2, Müezzinlik vakit listesi 2, müezzin akışı 2, Geçmiş 2). Ekran kararır, anlatılan öğe nabız gibi atan bir çerçeveyle vurgulanır, yanında emojili kısa kart (İleri, son adımda Anladım) durur; "Geç" düğmesi yoktur. Katman, kart düğmesine inen dokunuşa karışmaz: gerçek parmağın küçük kaymasını tüketirse düğme tıklamayı iptal eder (Kasım 2026 kapalı testte "İleri'ye on kez basınca ilerliyor" hatası buydu). Katman açıkken alttaki sayfa dokunuş almaz, okurken sayım olmaz; geri tuşu ipucunu bitirir. Görülenler `toursSeen`te; Ayarlar > Yardım > "Kullanım ipuçlarını yeniden göster" hepsini sıfırlar. Öğeler `Modifier.tourTarget(key)` ile işaretlenir; `TourHost` dışında etkisizdir.
+
+**Günlük ayet ve hadis bildirimi** (`core/domain/reminder/`, `core/content/DailyVerses.kt`, `core/reminder/`): İsteğe bağlı olarak günde bir kez, kullanıcının seçtiği saatte (varsayılan 20:00) kısa bir ayet ya da hadis bildirimi gösterir. Metin tarihe göre belirlenimli sabit karıştırmayla seçilir (`VersePicker`), liste bitince başa döner; başlıkta kısa kaynak etiketi, içerikte sadeleştirilmiş metin (`BigTextStyle`) yer alır, dokununca `MainActivity` açılır. Ayetler Elmalılı Hamdi Yazır'ın Hak Dini Kur'an Dili mealinden (Diyanet İşleri Riyaseti, 1935–1939), hadisler Babanzâde Ahmed Naim'in Tecrîd-i Sarîh Tercemesi'nden (Diyanet) sadeleştirilmiştir; tam kaynak listesi Hakkında'da okunabilir. İlk açılışta reklam rızası bittikten sonra bir kez sorulur ("Evet, hatırlat" / "Hayır, teşekkürler", eşit ağırlıkta; kapatmak hayır sayılır), ibadet sırasında hiç sorulmaz. Ayarlar > Hatırlatma'dan açılıp kapatılır ve saat Material 3 `TimePicker` ile değiştirilir. Yalnız `POST_NOTIFICATIONS` (Android 13+) ve `RECEIVE_BOOT_COMPLETED` izinleri kullanılır; `SCHEDULE_EXACT_ALARM` ya da `USE_EXACT_ALARM` kullanılmaz (`AlarmManager.setWindow`, 10 dakikalık pencere — en fazla ~10 dakika gecikme). Yeniden başlatma, saat/saat dilimi değişimi, güncelleme ve uygulama açılışında (`TesbihApp`) kurulum tazelenir; internet ya da veri toplama yoktur.
 
 **Diyanet'in adı**: Yalnız kaynak olarak geçer (adımların altındaki kaynak satırları, Hakkında, mağaza metni). İlk açılışta ve Hakkında'da "Bu uygulama Diyanet İşleri Başkanlığı'nın resmî uygulaması değildir; dini içerik Diyanet yayınları esas alınarak hazırlanmıştır" yazar. Diyanet logosu kullanılmaz.
 
@@ -383,6 +388,7 @@ Bunlar kod dışı işlerdir ve senin yapman gerekir; hedef, Ramazan'dan önce s
 - [x] Paket adı kesinleşti: `com.virata.hasbele` (Play'de sonradan değiştirilemez)
 - [ ] Hazır zikir metinleri Diyanet kaynaklarından kontrol edildi
 - [ ] Müezzin metinleri (özellikle elle yazılan Arapçalar) bir hoca ya da müftülükçe kontrol edildi (`docs/muezzin-icerik-kaynaklari.md`)
+- [ ] Günlük ayet/hadis sadeleştirmeleri bir hocaya kontrol ettirildi
 - [ ] Diyanet'in uzun meallerini (örn. Kur'an Yolu meali, İlmihal'deki dua anlamları) uygulamaya koymak istersen Dini Yayınlar Dairesi'nden yazılı izin alındı. Şu anki içerik izin gerektirmez: Arapça metinler ve resmî genelgeler telife konu değil, uzun mealler konmadı, yalnız kaynakları gösteriliyor. Diyanet'in adı yalnız kaynak olarak geçer, resmî uygulama izlenimi verilmez
 - [ ] AdMob: gerçek ID'ler yalnız release derlemesinde; hassas kategoriler engellendi
 - [ ] UMP onay formu AB bölgesi simülasyonuyla (debug geography) test edildi

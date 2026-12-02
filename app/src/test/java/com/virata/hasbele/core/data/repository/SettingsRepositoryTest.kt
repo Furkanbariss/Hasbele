@@ -29,6 +29,9 @@ class SettingsRepositoryTest {
                 adsConsent = AdsConsent.UNKNOWN,
                 adsConsentAt = null,
                 welcomeSeen = false,
+                reminderEnabled = false,
+                reminderMinuteOfDay = 20 * 60,
+                reminderAsked = false,
             ),
             AppSettings(),
         )
@@ -82,5 +85,22 @@ class SettingsRepositoryTest {
 
         assertTrue(store.current.soundEnabled)
         assertFalse(store.current.keepScreenOn)
+    }
+
+    @Test
+    fun `reminder fields are stored and read back`() = runTest {
+        val store = FakeSettingsStore()
+        val repository = SettingsRepository(store, backgroundScope)
+        runCurrent()
+
+        repository.update {
+            it.copy(reminderEnabled = true, reminderMinuteOfDay = 8 * 60 + 30, reminderAsked = true)
+        }
+        runCurrent()
+
+        assertTrue(store.current.reminderEnabled)
+        assertEquals(8 * 60 + 30, store.current.reminderMinuteOfDay)
+        assertTrue(store.current.reminderAsked)
+        assertEquals(store.current, repository.settings.value)
     }
 }

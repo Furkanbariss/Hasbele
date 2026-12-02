@@ -7,6 +7,7 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.emptyPreferences
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
@@ -15,6 +16,7 @@ import com.virata.hasbele.core.domain.model.AdsConsent
 import com.virata.hasbele.core.domain.model.AppSettings
 import com.virata.hasbele.core.domain.model.ThemeMode
 import com.virata.hasbele.core.domain.model.Tour
+import com.virata.hasbele.core.domain.reminder.ReminderTime
 import java.io.IOException
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.catch
@@ -66,6 +68,9 @@ class DataStoreSettingsStore(private val context: Context) : SettingsStore {
                 }
                 preferences[Keys.WELCOME_SEEN] = updated.welcomeSeen
                 preferences[Keys.TOURS_SEEN] = updated.toursSeen.map { it.name }.toSet()
+                preferences[Keys.REMINDER_ENABLED] = updated.reminderEnabled
+                preferences[Keys.REMINDER_MINUTE_OF_DAY] = updated.reminderMinuteOfDay
+                preferences[Keys.REMINDER_ASKED] = updated.reminderAsked
             }
         } catch (exception: IOException) {
             Log.e(TAG, "Ayarlar yazılamadı", exception)
@@ -90,6 +95,11 @@ class DataStoreSettingsStore(private val context: Context) : SettingsStore {
             toursSeen = this[Keys.TOURS_SEEN].orEmpty()
                 .mapNotNull { name -> Tour.entries.find { it.name == name } }
                 .toSet(),
+            reminderEnabled = this[Keys.REMINDER_ENABLED] ?: defaults.reminderEnabled,
+            reminderMinuteOfDay = this[Keys.REMINDER_MINUTE_OF_DAY]
+                ?.takeIf { it in 0 until ReminderTime.MINUTES_PER_DAY }
+                ?: defaults.reminderMinuteOfDay,
+            reminderAsked = this[Keys.REMINDER_ASKED] ?: defaults.reminderAsked,
         )
     }
 
@@ -105,5 +115,8 @@ class DataStoreSettingsStore(private val context: Context) : SettingsStore {
         val ADS_CONSENT_AT = longPreferencesKey("ads_consent_at")
         val WELCOME_SEEN = booleanPreferencesKey("welcome_seen")
         val TOURS_SEEN = stringSetPreferencesKey("tours_seen")
+        val REMINDER_ENABLED = booleanPreferencesKey("reminder_enabled")
+        val REMINDER_MINUTE_OF_DAY = intPreferencesKey("reminder_minute_of_day")
+        val REMINDER_ASKED = booleanPreferencesKey("reminder_asked")
     }
 }

@@ -6,6 +6,7 @@ import com.virata.hasbele.core.domain.model.AppSettings
 import com.virata.hasbele.core.domain.model.ThemeMode
 import com.virata.hasbele.core.domain.model.Tour
 import com.virata.hasbele.testing.FakeAdsController
+import com.virata.hasbele.testing.FakeReminderScheduler
 import com.virata.hasbele.testing.FakeSettingsStore
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.TestScope
@@ -21,11 +22,13 @@ import org.junit.Test
 class SettingsViewModelTest {
 
     private val store = FakeSettingsStore()
+    private val reminderScheduler = FakeReminderScheduler()
 
     private fun TestScope.viewModel(): SettingsViewModel {
         val viewModel = SettingsViewModel(
             SettingsRepository(store, backgroundScope),
             FakeAdsController(),
+            reminderScheduler,
             now = { CONSENT_TIME },
         )
         runCurrent()
@@ -115,6 +118,51 @@ class SettingsViewModelTest {
         runCurrent()
 
         assertEquals(ThemeMode.LIGHT, viewModel.settings.value.theme)
+    }
+
+    @Test
+    fun `enabling reminder stores setting and schedules alarm`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onReminderEnabledChange(true)
+        runCurrent()
+
+        assertTrue(store.current.reminderEnabled)
+        assertTrue(store.current.reminderAsked)
+        assertEquals(listOf(20 * 60), reminderScheduler.scheduledMinutes)
+        assertEquals(0, reminderScheduler.cancelCount)
+    }
+
+    @Test
+    fun `disabling reminder stores setting and cancels alarm`() = runTest {
+        val viewModel = viewModel()
+        viewModel.onReminderEnabledChange(true)
+        runCurrent()
+
+        viewModel.onReminderEnabledChange(false)
+        runCurrent()
+
+        assertFalse(store.current.reminderEnabled)
+        assertEquals(1, reminderScheduler.cancelCount)
+    }
+
+    @Test
+    fun `changing reminder time reschedules only when reminder is enabled`() = runTest {
+        val viewModel = viewModel()
+
+        viewModel.onReminderTimeChange(7 * 60 + 15)
+        runCurrent()
+
+        assertEquals(7 * 60 + 15, store.current.reminderMinuteOfDay)
+        assertTrue("disabled reminder should not schedule", reminderScheduler.scheduledMinutes.isEmpty())
+
+        viewModel.onReminderEnabledChange(true)
+        runCurrent()
+        viewModel.onReminderTimeChange(21 * 60 + 45)
+        runCurrent()
+
+        assertEquals(21 * 60 + 45, store.current.reminderMinuteOfDay)
+        assertEquals(listOf(7 * 60 + 15, 21 * 60 + 45), reminderScheduler.scheduledMinutes)
     }
 }
 

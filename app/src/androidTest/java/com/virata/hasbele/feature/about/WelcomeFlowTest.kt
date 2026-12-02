@@ -22,6 +22,7 @@ import com.virata.hasbele.core.domain.model.AdsConsent
 import com.virata.hasbele.core.domain.model.AppSettings
 import com.virata.hasbele.core.ui.components.rememberNativeAdSlot
 import com.virata.hasbele.core.ui.theme.TesbihatProTheme
+import com.virata.hasbele.testing.FakeReminderScheduler
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -37,8 +38,9 @@ import org.junit.Test
 import org.junit.runner.RunWith
 
 /**
- * İlk açılışın tamamı: bilgilendirme, KVKK rıza diyaloğu, Google onay adımı ve ardından reklamlı bir
- * ekranın yuva kararı. Reklam yerine etiketli bir yazı çizilir; gerçek reklam istenmez.
+ * İlk açılışın tamamı: bilgilendirme, KVKK rıza diyaloğu, Google onay adımı, günlük hatırlatma
+ * sorusu ve ardından reklamlı bir ekranın yuva kararı. Reklam yerine etiketli bir yazı çizilir;
+ * gerçek reklam istenmez.
  */
 @RunWith(AndroidJUnit4::class)
 class WelcomeFlowTest {
@@ -72,8 +74,9 @@ class WelcomeFlowTest {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Unconfined)
     private val store = MemorySettingsStore()
     private val ads = RecordingAds()
+    private val reminderScheduler = FakeReminderScheduler()
     private val repository = SettingsRepository(store, scope)
-    private val viewModel = WelcomeViewModel(repository, ads, now = { 7L })
+    private val viewModel = WelcomeViewModel(repository, ads, reminderScheduler, now = { 7L })
 
     @After
     fun tearDown() = scope.cancel()
@@ -124,9 +127,18 @@ class WelcomeFlowTest {
         composeRule.runOnUiThread { ads.finish!!.invoke() }
         composeRule.waitForIdle()
 
+        composeRule.onNodeWithText(text(R.string.reminder_dialog_title)).assertExists()
+        composeRule.onNodeWithTag("next").assertDoesNotExist()
+
+        composeRule.onNodeWithText(text(R.string.reminder_dialog_decline)).performClick()
+        composeRule.waitForIdle()
+
         composeRule.onNodeWithTag("next").assertExists()
         composeRule.onNodeWithTag("ad").assertExists()
         assertTrue(store.state.value.welcomeSeen)
+        assertTrue(store.state.value.reminderAsked)
+        assertFalse(store.state.value.reminderEnabled)
+        assertTrue(reminderScheduler.scheduledMinutes.isEmpty())
     }
 
     @Test
@@ -139,10 +151,38 @@ class WelcomeFlowTest {
 
         assertEquals(AdsConsent.DENIED, store.state.value.adsConsent)
         assertNull(store.state.value.adsConsentAt)
-        assertTrue(store.state.value.welcomeSeen)
         assertEquals("ad code never runs", emptyList<Boolean>(), ads.formAllowed)
+        composeRule.onNodeWithText(text(R.string.reminder_dialog_title)).assertExists()
+        composeRule.onNodeWithTag("next").assertDoesNotExist()
+
+        composeRule.onNodeWithText(text(R.string.reminder_dialog_decline)).performClick()
+        composeRule.waitForIdle()
+
+        assertTrue(store.state.value.welcomeSeen)
+        assertTrue(store.state.value.reminderAsked)
+        assertFalse(store.state.value.reminderEnabled)
         composeRule.onNodeWithTag("next").assertExists()
         composeRule.onNodeWithTag("ad").assertDoesNotExist()
         assertFalse(store.state.value.adsAllowed)
+    }
+
+    @Test
+    fun enablingReminderAfterConsentSchedulesAndContinues() {
+        start()
+
+        composeRule.onNodeWithText(text(R.string.welcome_continue)).performClick()
+        composeRule.onNodeWithText(text(R.string.ads_consent_decline)).performClick()
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithText(text(R.string.reminder_dialog_title)).assertExists()
+
+        composeRule.runOnUiThread { viewModel.onReminderAnswered(enabled = true) }
+        composeRule.waitForIdle()
+
+        composeRule.onNodeWithTag("next").assertExists()
+        assertTrue(store.state.value.welcomeSeen)
+        assertTrue(store.state.value.reminderAsked)
+        assertTrue(store.state.value.reminderEnabled)
+        assertEquals(listOf(20 * 60), reminderScheduler.scheduledMinutes)
     }
 }

@@ -13,6 +13,7 @@ class TesbihApp : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        container.refreshReminderSchedule()
         ProcessLifecycleOwner.get().lifecycle.addObserver(
             object : DefaultLifecycleObserver {
                 override fun onStop(owner: LifecycleOwner) {

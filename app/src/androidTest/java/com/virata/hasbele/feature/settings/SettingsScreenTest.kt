@@ -48,10 +48,12 @@ class SettingsScreenTest {
     private val context = InstrumentationRegistry.getInstrumentation().targetContext
 
     private var privacyClicks = 0
+    private var notificationSettingsClicks = 0
 
     private fun show(
         initial: AppSettings = AppSettings(),
         privacyOptionsRequired: Boolean = false,
+        notificationPermissionDenied: Boolean = false,
         adSlot: NativeAdSlot? = null,
     ): () -> AppSettings {
         var settings by mutableStateOf(initial)
@@ -70,6 +72,12 @@ class SettingsScreenTest {
                     onBeadStyleChange = { settings = settings.copy(beadStyleId = it) },
                     onAdsConsentGiven = { settings = settings.withAdsConsentGiven(at = 1L) },
                     onAdsConsentDenied = { settings = settings.withAdsConsentDenied() },
+                    onReminderEnabledChange = {
+                        settings = settings.copy(reminderEnabled = it, reminderAsked = true)
+                    },
+                    onReminderTimeChange = { settings = settings.copy(reminderMinuteOfDay = it) },
+                    notificationPermissionDenied = notificationPermissionDenied,
+                    onOpenNotificationSettings = { notificationSettingsClicks++ },
                     adSlot = adSlot,
                 )
             }
@@ -272,5 +280,51 @@ class SettingsScreenTest {
 
         assertTrue("ad is below the last row with a gap", ad.top - lastRow.bottom >= 24.dp)
         composeRule.onNodeWithTag("ad-1").assertDoesNotExist()
+    }
+
+    @Test
+    fun reminderSectionShowsTimeRowOnlyWhenEnabled() {
+        val settings = show(AppSettings(reminderEnabled = false, reminderMinuteOfDay = 20 * 60))
+
+        scrollTo(R.string.settings_reminder)
+        row(R.string.settings_reminder).assertIsOff()
+        composeRule.onNodeWithText("20:00").assertExists()
+        row(R.string.settings_reminder_time).assertDoesNotExist()
+
+        row(R.string.settings_reminder).performClick()
+
+        row(R.string.settings_reminder).assertIsOn()
+        assertTrue(settings().reminderEnabled)
+        scrollTo(R.string.settings_reminder_time)
+        row(R.string.settings_reminder_time).assertExists()
+
+        scrollTo(R.string.settings_reminder)
+        row(R.string.settings_reminder).performClick()
+
+        row(R.string.settings_reminder).assertIsOff()
+        row(R.string.settings_reminder_time).assertDoesNotExist()
+    }
+
+    @Test
+    fun reminderTimeRowOpensTimePickerDialog() {
+        show(AppSettings(reminderEnabled = true, reminderMinuteOfDay = 19 * 60 + 30))
+
+        scrollTo(R.string.settings_reminder_time)
+        row(R.string.settings_reminder_time).performClick()
+
+        composeRule.onNode(isDialog()).assertExists()
+        row(R.string.action_save).assertExists()
+        row(R.string.action_cancel).performClick()
+        row(R.string.action_save).assertDoesNotExist()
+    }
+
+    @Test
+    fun permanentlyDeniedPermissionShowsNotificationSettingsRow() {
+        show(notificationPermissionDenied = true)
+
+        scrollTo(R.string.settings_reminder_permission_denied)
+        row(R.string.settings_reminder_permission_denied).performClick()
+
+        assertEquals(1, notificationSettingsClicks)
     }
 }

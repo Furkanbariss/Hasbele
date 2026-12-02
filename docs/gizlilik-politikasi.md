@@ -2,7 +2,7 @@
 
 # Hasbele gizlilik politikası ve KVKK aydınlatma metni
 
-Son güncelleme: 13 Kasım 2026
+Son güncelleme: 2 Aralık 2026
 
 ## Veri sorumlusu
 
@@ -13,6 +13,10 @@ Hasbele hayır için yapılmış ücretsiz bir uygulamadır. Hesap gerektirmez; 
 ## Cihazınızda kalan veriler
 
 Sayımlarınız, zikirleriniz, günlük geçmişiniz, müezzinlik akışındaki yeriniz ve ayarlarınız yalnız cihazınızda tutulur, bize gönderilmez. Android yedeklemesi açıksa kendi Google hesabınızdaki yedeğe dahil olabilir. Silmek için uygulama verilerini temizleyin veya uygulamayı kaldırın.
+
+## Bildirimler
+
+İsterseniz her gün seçtiğiniz saatte bir ayet ya da hadis hatırlatması gösterilir. Bildirim tamamen cihazınızda oluşturulur; hiçbir veri gönderilmez. Ayarlar'dan kapatabilirsiniz.
 
 ## Reklamlar ve işlenen veriler
 
@@ -63,7 +67,7 @@ Bu politikadaki değişiklikler burada yayımlanır; tarih yukarıda güncelleni
 
 # Hasbele privacy policy
 
-Last updated: 13 November 2026
+Last updated: 2 December 2026
 
 ## Data controller
 
@@ -74,6 +78,10 @@ Hasbele is a free app made for charity. It needs no account and does not ask for
 ## Data that stays on your device
 
 Your counts, dhikrs, daily history, your place in the muezzin guide and your settings are kept only on your device and are not sent to us. If Android backup is turned on, they may be included in the backup in your own Google account. To delete them, clear the app data or uninstall the app.
+
+## Notifications
+
+If you choose, a daily verse or hadith reminder is shown at the time you pick. The notification is created entirely on your device; no data is sent anywhere. You can turn it off in Settings.
 
 ## Ads and the data involved
 
@@ -128,13 +136,15 @@ Changes to this policy are published here and the date above is updated.
 
 Hasbele gizlilik politikası ve KVKK aydınlatma metni
 
-Son güncelleme: 13 Kasım 2026
+Son güncelleme: 2 Aralık 2026
 
 Veri sorumlusu: Virata. İletişim: virata.software@gmail.com
 
 Hasbele hayır için yapılmış ücretsiz bir uygulamadır. Hesap gerektirmez; adınızı, e-posta adresinizi veya konumunuzu istemez. Kendi sunucumuz yoktur.
 
 Cihazınızda kalan veriler: Sayımlarınız, zikirleriniz, günlük geçmişiniz, müezzinlik akışındaki yeriniz ve ayarlarınız yalnız cihazınızda tutulur, bize gönderilmez. Android yedeklemesi açıksa kendi Google hesabınızdaki yedeğe dahil olabilir. Silmek için uygulama verilerini temizleyin veya uygulamayı kaldırın.
+
+Bildirimler: İsterseniz her gün seçtiğiniz saatte bir ayet ya da hadis hatırlatması gösterilir. Bildirim tamamen cihazınızda oluşturulur; hiçbir veri gönderilmez. Ayarlar'dan kapatabilirsiniz.
 
 Reklamlar: Uygulamada Google AdMob'un küçük yerel reklam kartları gösterilebilir. Reklamlar yalnız Zikirler, Müezzinlik ana sayfası (vakit listesi), Geçmiş ve Ayarlar ekranlarında çıkar. Tesbih sayaç ekranında, adım adım müezzin akışında, Hakkında ve ilk açılış ekranlarında hiçbir zaman reklam gösterilmez ve reklam isteği yapılmaz. Reklamlar her zaman kişiselleştirilmemiştir.
 
@@ -158,13 +168,15 @@ Değişiklikler: Bu politikadaki değişiklikler yayımlanır ve yukarıdaki tar
 
 Hasbele privacy policy
 
-Last updated: 13 November 2026
+Last updated: 2 December 2026
 
 Data controller: Virata. Contact: virata.software@gmail.com
 
 Hasbele is a free app made for charity. It needs no account and does not ask for your name, e-mail address or location. We run no server of our own.
 
 Data that stays on your device: Your counts, dhikrs, daily history, your place in the muezzin guide and your settings are kept only on your device and are not sent to us. If Android backup is turned on, they may be included in the backup in your own Google account. To delete them, clear the app data or uninstall the app.
+
+Notifications: If you choose, a daily verse or hadith reminder is shown at the time you pick. The notification is created entirely on your device; no data is sent anywhere. You can turn it off in Settings.
 
 Ads: The app can show small native ad cards from Google AdMob. Ads appear only on the Dhikrs, Muezzin home (prayer-time list), History and Settings screens. They never appear on the tasbih counter screen, during the step-by-step muezzin guide, or on the About and first-run screens, and no ad is requested there. Ads are always non-personalised.
 
